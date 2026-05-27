@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Module 1 — PostgreSQL Foundations</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --surface2: #1a1e2a;
+    --border: #252a38;
+    --accent: #4af0a0;
+    --accent2: #6c7fff;
+    --accent3: #ff6b6b;
+    --accent4: #ffd166;
+    --text: #e8eaf0;
+    --text-muted: #7a8099;
+    --code-bg: #0a0c10;
+    --tag-sql: #1e3a2f;
+    --tag-sql-text: #4af0a0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 100;
+    padding: 0 0 40px 0;
+  }
+
+  .sidebar-brand {
+    padding: 22px 20px 18px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .sidebar-brand .module-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .sidebar-brand h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .sidebar-week {
+    padding: 6px 20px 4px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-top: 8px;
+  }
+
+  .sidebar-item {
+    display: block;
+    padding: 9px 20px 9px 28px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    text-decoration: none;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.15s;
+  }
+
+  .sidebar-item:hover, .sidebar-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(74,240,160,0.05);
+  }
+
+  .progress-bar-wrap {
+    margin: 16px 20px 0;
+    background: var(--border);
+    border-radius: 4px;
+    height: 4px;
+  }
+  .progress-bar-fill {
+    height: 4px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .progress-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin: 6px 20px 0;
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    margin-left: 260px;
+    min-height: 100vh;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    background: rgba(13,15,20,0.95);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 50;
+  }
+
+  .topbar-left {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    font-weight: 800;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .topbar-right {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  .badge-beginner {
+    background: rgba(74,240,160,0.12);
+    color: var(--accent);
+    border: 1px solid rgba(74,240,160,0.3);
+  }
+
+  .badge-week {
+    background: rgba(108,127,255,0.12);
+    color: var(--accent2);
+    border: 1px solid rgba(108,127,255,0.3);
+  }
+
+  .badge-time {
+    background: rgba(255,209,102,0.12);
+    color: var(--accent4);
+    border: 1px solid rgba(255,209,102,0.3);
+  }
+
+  /* CONTENT AREA */
+  .content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 40px 80px;
+  }
+
+  /* SECTION */
+  .section {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .section-desc {
+    color: var(--text-muted);
+    font-size: 14px;
+    max-width: 600px;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 24px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .card-title .icon {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .icon-green { background: rgba(74,240,160,0.15); }
+  .icon-blue { background: rgba(108,127,255,0.15); }
+  .icon-red { background: rgba(255,107,107,0.15); }
+  .icon-yellow { background: rgba(255,209,102,0.15); }
+
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .concept-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+
+  .concept-item .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+
+  .concept-item .desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin: 16px 0;
+  }
+
+  .code-header {
+    background: var(--surface2);
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .code-copy {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 3px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .code-copy:hover { color: var(--accent); border-color: var(--accent); }
+
+  pre {
+    padding: 18px 20px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #c9d1e8;
+  }
+
+  /* SQL Syntax Colors */
+  .kw { color: #7c9fff; font-weight: 600; }
+  .fn { color: #ffd166; }
+  .str { color: #6ad99a; }
+  .cm { color: #4a5268; font-style: italic; }
+  .num { color: #ff9f7c; }
+  .tp { color: #c792ea; }
+
+  /* CALLOUTS */
+  .callout {
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 16px 0;
+    font-size: 13.5px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .callout-icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  .callout-info { background: rgba(108,127,255,0.1); border: 1px solid rgba(108,127,255,0.2); }
+  .callout-warn { background: rgba(255,209,102,0.1); border: 1px solid rgba(255,209,102,0.2); }
+  .callout-tip { background: rgba(74,240,160,0.1); border: 1px solid rgba(74,240,160,0.2); }
+  .callout-danger { background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.2); }
+
+  .callout-info .callout-icon { color: var(--accent2); }
+  .callout-warn .callout-icon { color: var(--accent4); }
+  .callout-tip .callout-icon { color: var(--accent); }
+  .callout-danger .callout-icon { color: var(--accent3); }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin: 16px 0;
+  }
+
+  .data-table th {
+    background: var(--surface2);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: rgba(74,240,160,0.1);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* PRACTICE QUESTIONS */
+  .practice-q {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 18px;
+    margin-bottom: 12px;
+  }
+
+  .practice-q .q-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--accent2);
+    margin-bottom: 6px;
+    letter-spacing: 1px;
+  }
+
+  .practice-q .q-text {
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
+  .practice-q .q-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .toggle-answer {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    background: rgba(108,127,255,0.15);
+    border: 1px solid rgba(108,127,255,0.3);
+    color: var(--accent2);
+    padding: 4px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: all 0.15s;
+  }
+
+  .toggle-answer:hover { background: rgba(108,127,255,0.25); }
+
+  .answer-block {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .answer-block.open { display: block; }
+
+  /* INTERVIEW QUESTIONS */
+  .interview-q {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    margin-bottom: 10px;
+  }
+
+  .interview-q .q-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+
+  .badge-easy { background: rgba(74,240,160,0.15); color: var(--accent); border: 1px solid rgba(74,240,160,0.3); }
+  .badge-medium { background: rgba(255,209,102,0.15); color: var(--accent4); border: 1px solid rgba(255,209,102,0.3); }
+  .badge-hard { background: rgba(255,107,107,0.15); color: var(--accent3); border: 1px solid rgba(255,107,107,0.3); }
+
+  .interview-q .q-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  .interview-q .q-answer {
+    font-size: 13px;
+    color: var(--text-muted);
+    display: none;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .interview-q .q-answer.open { display: block; }
+
+  /* NAV BUTTONS */
+  .nav-buttons {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .nav-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    padding: 10px 22px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    background: var(--surface);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .nav-btn.primary {
+    background: rgba(74,240,160,0.1);
+    border-color: rgba(74,240,160,0.4);
+    color: var(--accent);
+  }
+
+  .nav-btn.primary:hover { background: rgba(74,240,160,0.2); }
+
+  p { margin-bottom: 12px; color: var(--text-muted); }
+  h3 { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: var(--text); margin: 20px 0 10px; }
+  h4 { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); margin: 16px 0 8px; }
+
+  ul { padding-left: 20px; color: var(--text-muted); margin-bottom: 12px; }
+  ul li { margin-bottom: 4px; font-size: 14px; }
+
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    background: var(--tag-sql);
+    color: var(--tag-sql-text);
+    border: 1px solid rgba(74,240,160,0.2);
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .stat-card .stat-val {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .stat-card .stat-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+    .content { padding: 20px; }
+    .two-col, .three-col, .concept-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="module-tag">MODULE 01 / 12</div>
+    <h2>PostgreSQL Foundations</h2>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0% complete</div>
+  </div>
+
+  <div class="sidebar-week">Week 1 · Beginner</div>
+
+  <a class="sidebar-item active" onclick="showSection(0)">🏛️ PG Architecture</a>
+  <a class="sidebar-item" onclick="showSection(1)">🔢 Data Types</a>
+  <a class="sidebar-item" onclick="showSection(2)">🏗️ DDL — Create, Alter, Drop</a>
+  <a class="sidebar-item" onclick="showSection(3)">✏️ DML — CRUD + UPSERT</a>
+  <a class="sidebar-item" onclick="showSection(4)">🔍 SELECT & Filtering</a>
+  <a class="sidebar-item" onclick="showSection(5)">📊 Aggregates & GROUP BY</a>
+  <a class="sidebar-item" onclick="showSection(6)">🌀 NULL Handling</a>
+  <a class="sidebar-item" onclick="showSection(7)">💪 Practice Questions</a>
+  <a class="sidebar-item" onclick="showSection(8)">🎯 Interview Questions</a>
+</nav>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">PostgreSQL Mastery</div>
+    <div class="topbar-right">
+      <span class="badge badge-week">WEEK 1</span>
+      <span class="badge badge-beginner">BEGINNER</span>
+      <span class="badge badge-time">⏱ 4–5 hrs</span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ===== SECTION 0: ARCHITECTURE ===== -->
+    <div class="section active" id="sec-0">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.1</div>
+        <div class="section-title">PostgreSQL Architecture</div>
+        <div class="section-desc">Understand how Postgres works under the hood — essential context before writing your first query.</div>
+      </div>
+
+      <div class="callout callout-tip">
+        <span class="callout-icon">💡</span>
+        <div><strong>Why this matters:</strong> Senior engineers are asked "what happens when you run a query?" Understanding architecture helps you debug performance, understand vacuuming, connections, and explain plans.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">🏛️</span> Core Components</div>
+        <div class="concept-grid">
+          <div class="concept-item">
+            <div class="label">Postmaster</div>
+            <div class="desc">The master process that listens for connections (default port 5432). Spawns a backend process per connection.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">Backend Process</div>
+            <div class="desc">One process per client connection. Runs your SQL. PostgreSQL is process-based (not thread-based like MySQL).</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">Shared Buffer Cache</div>
+            <div class="desc">In-memory cache for data pages (blocks). Set via <code>shared_buffers</code>. Aim for 25% of RAM.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">WAL (Write-Ahead Log)</div>
+            <div class="desc">All changes written to WAL first, then to disk. Enables crash recovery, replication, and point-in-time recovery.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">MVCC</div>
+            <div class="desc">Multi-Version Concurrency Control — readers never block writers. Each transaction sees a snapshot. No read locks.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">Autovacuum</div>
+            <div class="desc">Background process that reclaims dead tuple space (from MVCC). Critical for table bloat prevention.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">🔄</span> Query Execution Lifecycle</div>
+        <p>When you run <code>SELECT * FROM orders WHERE status = 'active';</code>, here's what happens:</p>
+        <div class="concept-grid">
+          <div class="concept-item">
+            <div class="label">1 · Parse</div>
+            <div class="desc">SQL text → parse tree. Syntax errors caught here.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">2 · Analyze / Rewrite</div>
+            <div class="desc">Resolve table/column names. Apply view rules and rewrites.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">3 · Plan / Optimize</div>
+            <div class="desc">Query planner generates execution plan (scan types, join order, index use). Uses statistics from <code>pg_stats</code>.</div>
+          </div>
+          <div class="concept-item">
+            <div class="label">4 · Execute</div>
+            <div class="desc">Executor runs the plan, reads pages from buffer cache or disk, returns rows.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-yellow">📁</span> Key Concepts: Databases, Schemas, Tables</div>
+        <p>PostgreSQL has a 3-level hierarchy:</p>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">hierarchy</span></div>
+          <pre>
+PostgreSQL Server (Cluster)
+  └── Database          (e.g., analytics_db, prod_db)
+        └── Schema      (e.g., public, staging, dwh)
+              └── Table (e.g., orders, customers, events)
+          </pre>
+        </div>
+        <p>Schemas act as namespaces. In enterprise, you'll see schemas like <code>raw</code>, <code>staging</code>, <code>mart</code>, <code>audit</code>.</p>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Connect to a DB via psql CLI</span>
+psql -h localhost -U postgres -d analytics_db
+
+<span class="cm">-- List databases</span>
+\l
+
+<span class="cm">-- List schemas in current db</span>
+\dn
+
+<span class="cm">-- List tables in schema</span>
+\dt dwh.*
+
+<span class="cm">-- Create a schema</span>
+<span class="kw">CREATE SCHEMA</span> staging;
+
+<span class="cm">-- Set search path (avoids prefixing schema every time)</span>
+<span class="kw">SET</span> search_path <span class="kw">TO</span> staging, public;
+          </pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">🗃️</span> Physical Storage: Pages & Tuples</div>
+        <p>Data is stored in 8KB <strong>pages</strong> (blocks). Each row is a <strong>tuple</strong>. Understanding this matters for performance:</p>
+        <ul>
+          <li>Large rows = fewer rows per page = more I/O</li>
+          <li>Dead tuples accumulate after UPDATE/DELETE (MVCC leaves old versions)</li>
+          <li>VACUUM reclaims dead tuple space; VACUUM FULL rewrites the table</li>
+          <li>TOAST (The Oversized-Attribute Storage Technique) handles values &gt; ~2KB</li>
+        </ul>
+        <div class="callout callout-warn">
+          <span class="callout-icon">⚠️</span>
+          <div><strong>Interview trap:</strong> "Why does my table size not shrink after deleting millions of rows?" → Because DELETE marks tuples dead; VACUUM reclaims space but doesn't return it to OS. VACUUM FULL does, but locks the table.</div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <span></span>
+        <button class="nav-btn primary" onclick="showSection(1)">Next: Data Types →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 1: DATA TYPES ===== -->
+    <div class="section" id="sec-1">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.2</div>
+        <div class="section-title">PostgreSQL Data Types</div>
+        <div class="section-desc">Choosing the right type is a senior-level skill. Wrong types = poor performance, storage waste, and bugs.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">🔢</span> Numeric Types</div>
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Storage</th><th>Range / Notes</th><th>Use When</th></tr></thead>
+          <tbody>
+            <tr><td><code>SMALLINT</code></td><td>2 bytes</td><td>-32,768 to 32,767</td><td>Status codes, small enums</td></tr>
+            <tr><td><code>INTEGER</code> / <code>INT</code></td><td>4 bytes</td><td>~±2.1 billion</td><td>Most IDs, counts</td></tr>
+            <tr><td><code>BIGINT</code></td><td>8 bytes</td><td>~±9.2 quintillion</td><td>Large PKs, event IDs, timestamps as int</td></tr>
+            <tr><td><code>NUMERIC(p,s)</code></td><td>Variable</td><td>Exact decimal</td><td>Money, financial calculations. Never use FLOAT for money!</td></tr>
+            <tr><td><code>REAL</code></td><td>4 bytes</td><td>6 decimal digits</td><td>Approx floats (ML scores)</td></tr>
+            <tr><td><code>DOUBLE PRECISION</code></td><td>8 bytes</td><td>15 decimal digits</td><td>Scientific calculations</td></tr>
+            <tr><td><code>SERIAL</code> / <code>BIGSERIAL</code></td><td>4/8 bytes</td><td>Auto-increment int</td><td>Legacy surrogate key (prefer GENERATED ALWAYS)</td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout-danger">
+          <span class="callout-icon">🚫</span>
+          <div><strong>Never use FLOAT/REAL for money.</strong> Floating point arithmetic is imprecise: <code>0.1 + 0.2 = 0.30000000000000004</code>. Use <code>NUMERIC(12, 2)</code> for currency.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">📝</span> Text Types</div>
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Notes</th><th>Enterprise Use</th></tr></thead>
+          <tbody>
+            <tr><td><code>TEXT</code></td><td>Unlimited length. No performance difference vs VARCHAR in PG</td><td>Preferred for most string columns</td></tr>
+            <tr><td><code>VARCHAR(n)</code></td><td>Max n chars. Adds a constraint, not storage savings</td><td>When you need length enforcement (e.g., country_code VARCHAR(3))</td></tr>
+            <tr><td><code>CHAR(n)</code></td><td>Fixed-length, pads with spaces</td><td>Avoid unless legacy compatibility needed</td></tr>
+          </tbody>
+        </table>
+        <div class="callout callout-tip">
+          <span class="callout-icon">💡</span>
+          <div>In PostgreSQL, <code>TEXT</code> and <code>VARCHAR</code> have identical storage and performance. Use <code>TEXT</code> by default, <code>VARCHAR(n)</code> only when you need to enforce a max length constraint.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-yellow">📅</span> Date & Time Types</div>
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Storage</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td><code>DATE</code></td><td>4 bytes</td><td>Calendar date only. No time.</td></tr>
+            <tr><td><code>TIME</code></td><td>8 bytes</td><td>Time of day only. No timezone.</td></tr>
+            <tr><td><code>TIMESTAMP</code></td><td>8 bytes</td><td>Date + time. No timezone. Local to server.</td></tr>
+            <tr><td><code>TIMESTAMPTZ</code></td><td>8 bytes</td><td>Date + time + timezone awareness. <strong>Preferred for events.</strong></td></tr>
+            <tr><td><code>INTERVAL</code></td><td>16 bytes</td><td>Duration (e.g., '3 days', '2 hours 30 mins')</td></tr>
+          </tbody>
+        </table>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — Date/Time Examples</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Current timestamp (timezone-aware)</span>
+<span class="kw">SELECT</span> <span class="fn">NOW</span>();                    <span class="cm">-- 2026-05-27 14:32:11.123456+01</span>
+<span class="kw">SELECT</span> <span class="fn">CURRENT_TIMESTAMP</span>;        <span class="cm">-- same as NOW()</span>
+<span class="kw">SELECT</span> <span class="fn">CURRENT_DATE</span>;             <span class="cm">-- 2026-05-27</span>
+
+<span class="cm">-- Arithmetic</span>
+<span class="kw">SELECT</span> <span class="fn">NOW</span>() - <span class="kw">INTERVAL</span> <span class="str">'7 days'</span>;   <span class="cm">-- 7 days ago</span>
+<span class="kw">SELECT</span> <span class="fn">NOW</span>() + <span class="kw">INTERVAL</span> <span class="str">'1 month'</span>;  <span class="cm">-- 1 month from now</span>
+
+<span class="cm">-- Truncate to day/month (used heavily in DE)</span>
+<span class="kw">SELECT</span> <span class="fn">DATE_TRUNC</span>(<span class="str">'day'</span>, <span class="fn">NOW</span>());   <span class="cm">-- 2026-05-27 00:00:00+01</span>
+<span class="kw">SELECT</span> <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, <span class="fn">NOW</span>()); <span class="cm">-- 2026-05-01 00:00:00+01</span>
+          </pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-red">🆔</span> UUID & Boolean</div>
+        <div class="two-col">
+          <div>
+            <h4>UUID</h4>
+            <p>128-bit universally unique identifier. Preferred for distributed systems where auto-increment would cause conflicts across shards.</p>
+            <div class="code-block">
+              <div class="code-header"><span class="code-lang">SQL</span></div>
+              <pre>
+<span class="kw">CREATE EXTENSION IF NOT EXISTS</span> <span class="str">"uuid-ossp"</span>;
+
+<span class="kw">SELECT</span> <span class="fn">uuid_generate_v4</span>();
+<span class="cm">-- a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11</span>
+
+<span class="cm">-- Gen random UUID (PG 13+)</span>
+<span class="kw">SELECT</span> <span class="fn">gen_random_uuid</span>();
+              </pre>
+            </div>
+          </div>
+          <div>
+            <h4>BOOLEAN</h4>
+            <p>Stores TRUE/FALSE/NULL. Accepts multiple input formats.</p>
+            <div class="code-block">
+              <div class="code-header"><span class="code-lang">SQL</span></div>
+              <pre>
+<span class="cm">-- All equivalent</span>
+<span class="kw">SELECT</span> <span class="kw">TRUE</span>, <span class="str">'true'</span>::<span class="tp">boolean</span>;
+<span class="kw">SELECT</span> <span class="kw">FALSE</span>, <span class="str">'f'</span>::<span class="tp">boolean</span>;
+<span class="kw">SELECT</span> <span class="str">'yes'</span>::<span class="tp">boolean</span>;   <span class="cm">-- TRUE</span>
+<span class="kw">SELECT</span> <span class="str">'no'</span>::<span class="tp">boolean</span>;    <span class="cm">-- FALSE</span>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">📦</span> Advanced Types: JSONB, Array, Enum</div>
+        <h4>JSONB (Binary JSON)</h4>
+        <p>Stores JSON as decomposed binary. Supports indexing. Preferred over JSON in enterprise because it's faster for querying.</p>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — JSONB</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- JSON vs JSONB: JSON stores raw text, JSONB parses & stores binary</span>
+<span class="cm">-- JSONB: faster to query, supports GIN indexes, deduplicated keys</span>
+
+<span class="kw">CREATE TABLE</span> events (
+  id        <span class="tp">BIGSERIAL PRIMARY KEY</span>,
+  payload   <span class="tp">JSONB</span> <span class="kw">NOT NULL</span>,
+  created_at <span class="tp">TIMESTAMPTZ</span> <span class="kw">DEFAULT NOW</span>()
+);
+
+<span class="kw">INSERT INTO</span> events (payload) <span class="kw">VALUES</span> (
+  <span class="str">'{"user_id": 42, "action": "purchase", "items": ["book","pen"], "meta": {"source": "web"}}'</span>
+);
+
+<span class="cm">-- Access a key with -> (returns JSONB) or ->> (returns text)</span>
+<span class="kw">SELECT</span> payload -> <span class="str">'user_id'</span>         <span class="kw">AS</span> user_id_jsonb,   <span class="cm">-- 42 (JSONB)</span>
+       payload ->> <span class="str">'action'</span>         <span class="kw">AS</span> action_text,     <span class="cm">-- 'purchase' (TEXT)</span>
+       payload -> <span class="str">'meta'</span> ->> <span class="str">'source'</span> <span class="kw">AS</span> source           <span class="cm">-- 'web' (TEXT)</span>
+<span class="kw">FROM</span> events;
+
+<span class="cm">-- Filter on JSONB field</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> events
+<span class="kw">WHERE</span> payload ->> <span class="str">'action'</span> = <span class="str">'purchase'</span>;
+
+<span class="cm">-- Check if key exists</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> events <span class="kw">WHERE</span> payload ? <span class="str">'user_id'</span>;
+
+<span class="cm">-- GIN index for fast JSONB queries</span>
+<span class="kw">CREATE INDEX</span> idx_events_payload <span class="kw">ON</span> events <span class="kw">USING GIN</span>(payload);
+          </pre>
+        </div>
+
+        <h4>ARRAY Types</h4>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — Arrays</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="kw">CREATE TABLE</span> articles (
+  id    <span class="tp">SERIAL PRIMARY KEY</span>,
+  title <span class="tp">TEXT</span>,
+  tags  <span class="tp">TEXT[]</span>     <span class="cm">-- array of text</span>
+);
+
+<span class="kw">INSERT INTO</span> articles (title, tags) <span class="kw">VALUES</span>
+  (<span class="str">'Intro to Kafka'</span>, <span class="kw">ARRAY</span>[<span class="str">'kafka'</span>, <span class="str">'streaming'</span>, <span class="str">'data-eng'</span>]);
+
+<span class="cm">-- Check if array contains an element</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> articles <span class="kw">WHERE</span> <span class="str">'kafka'</span> = <span class="fn">ANY</span>(tags);
+
+<span class="cm">-- Check array overlap (&&)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> articles <span class="kw">WHERE</span> tags && <span class="kw">ARRAY</span>[<span class="str">'kafka'</span>, <span class="str">'spark'</span>];
+
+<span class="cm">-- Array length</span>
+<span class="kw">SELECT</span> <span class="fn">array_length</span>(tags, <span class="num">1</span>) <span class="kw">FROM</span> articles;
+
+<span class="cm">-- Unnest array to rows (very useful!)</span>
+<span class="kw">SELECT</span> id, <span class="fn">unnest</span>(tags) <span class="kw">AS</span> tag <span class="kw">FROM</span> articles;
+          </pre>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(0)">← Architecture</button>
+        <button class="nav-btn primary" onclick="showSection(2)">Next: DDL →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 2: DDL ===== -->
+    <div class="section" id="sec-2">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.3</div>
+        <div class="section-title">DDL — CREATE, ALTER, DROP</div>
+        <div class="section-desc">Data Definition Language: how you define and modify database structure. Core to schema evolution.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">🏗️</span> CREATE TABLE — Full Syntax</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — Enterprise Table Pattern</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="kw">CREATE TABLE</span> dwh.orders (
+  <span class="cm">-- Surrogate key (modern syntax)</span>
+  order_id        <span class="tp">BIGINT</span> <span class="kw">GENERATED ALWAYS AS IDENTITY PRIMARY KEY</span>,
+
+  <span class="cm">-- Business key</span>
+  order_ref       <span class="tp">TEXT</span>         <span class="kw">NOT NULL UNIQUE</span>,
+
+  <span class="cm">-- Foreign key</span>
+  customer_id     <span class="tp">BIGINT</span>       <span class="kw">NOT NULL REFERENCES</span> dwh.customers(customer_id),
+
+  <span class="cm">-- Enums / constrained values</span>
+  status          <span class="tp">TEXT</span>         <span class="kw">NOT NULL DEFAULT</span> <span class="str">'pending'</span>
+                               <span class="kw">CHECK</span> (status <span class="kw">IN</span> (<span class="str">'pending'</span>,<span class="str">'active'</span>,<span class="str">'cancelled'</span>,<span class="str">'completed'</span>)),
+
+  <span class="cm">-- Money — always NUMERIC, never FLOAT</span>
+  total_amount    <span class="tp">NUMERIC(12, 2)</span> <span class="kw">NOT NULL CHECK</span> (total_amount >= <span class="num">0</span>),
+  currency        <span class="tp">VARCHAR(3)</span>   <span class="kw">NOT NULL DEFAULT</span> <span class="str">'USD'</span>,
+
+  <span class="cm">-- Metadata columns (audit trail — every enterprise table has these)</span>
+  created_at      <span class="tp">TIMESTAMPTZ</span>  <span class="kw">NOT NULL DEFAULT NOW</span>(),
+  updated_at      <span class="tp">TIMESTAMPTZ</span>  <span class="kw">NOT NULL DEFAULT NOW</span>(),
+  is_deleted      <span class="tp">BOOLEAN</span>      <span class="kw">NOT NULL DEFAULT FALSE</span>  <span class="cm">-- soft delete</span>
+);
+
+<span class="cm">-- Composite unique constraint</span>
+<span class="kw">ALTER TABLE</span> dwh.orders
+  <span class="kw">ADD CONSTRAINT</span> uq_order_customer <span class="kw">UNIQUE</span>(order_ref, customer_id);
+          </pre>
+        </div>
+
+        <div class="callout callout-tip">
+          <span class="callout-icon">💡</span>
+          <div><strong>Enterprise standard:</strong> Always include <code>created_at</code>, <code>updated_at</code>, and optionally <code>is_deleted</code> (soft delete) on every table. Never hard-delete in production data systems.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">✏️</span> ALTER TABLE — Schema Evolution</div>
+        <p>Schema evolution is a daily reality in data engineering. Know all ALTER patterns cold.</p>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — ALTER Patterns</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Add a column</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">ADD COLUMN</span> discount_pct <span class="tp">NUMERIC(5,2)</span> <span class="kw">DEFAULT</span> <span class="num">0</span>;
+
+<span class="cm">-- Drop a column</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">DROP COLUMN</span> old_field;
+
+<span class="cm">-- Rename a column</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">RENAME COLUMN</span> total_amount <span class="kw">TO</span> total_price;
+
+<span class="cm">-- Change data type (USING handles casting)</span>
+<span class="kw">ALTER TABLE</span> orders
+  <span class="kw">ALTER COLUMN</span> discount_pct <span class="kw">TYPE NUMERIC(10,4)</span>
+  <span class="kw">USING</span> discount_pct::<span class="tp">NUMERIC(10,4)</span>;
+
+<span class="cm">-- Set / drop NOT NULL</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">ALTER COLUMN</span> currency <span class="kw">SET NOT NULL</span>;
+<span class="kw">ALTER TABLE</span> orders <span class="kw">ALTER COLUMN</span> currency <span class="kw">DROP NOT NULL</span>;
+
+<span class="cm">-- Set / drop default</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">ALTER COLUMN</span> status <span class="kw">SET DEFAULT</span> <span class="str">'pending'</span>;
+<span class="kw">ALTER TABLE</span> orders <span class="kw">ALTER COLUMN</span> status <span class="kw">DROP DEFAULT</span>;
+
+<span class="cm">-- Add / drop constraints</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">ADD CONSTRAINT</span> chk_amount <span class="kw">CHECK</span> (total_price > <span class="num">0</span>);
+<span class="kw">ALTER TABLE</span> orders <span class="kw">DROP CONSTRAINT</span> chk_amount;
+
+<span class="cm">-- Rename table</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">RENAME TO</span> customer_orders;
+
+<span class="cm">-- Move table to different schema</span>
+<span class="kw">ALTER TABLE</span> orders <span class="kw">SET SCHEMA</span> dwh;
+          </pre>
+        </div>
+        <div class="callout callout-warn">
+          <span class="callout-icon">⚠️</span>
+          <div><strong>Production caution:</strong> <code>ALTER COLUMN TYPE</code> rewrites the entire table and takes an <code>ACCESS EXCLUSIVE</code> lock. On large tables, do this during maintenance windows or use pg_repack/zero-downtime migration tools.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-red">🗑️</span> DROP, TRUNCATE & Differences</div>
+        <table class="data-table">
+          <thead><tr><th>Command</th><th>What it does</th><th>Rollback?</th><th>Speed</th></tr></thead>
+          <tbody>
+            <tr><td><code>DROP TABLE</code></td><td>Deletes table definition + all data + indexes + constraints</td><td>Yes (in transaction)</td><td>Fast</td></tr>
+            <tr><td><code>TRUNCATE</code></td><td>Removes all rows, keeps table structure. Resets sequences.</td><td>Yes (in transaction)</td><td>Very fast (no row-by-row)</td></tr>
+            <tr><td><code>DELETE</code> (no WHERE)</td><td>Removes all rows, keeps structure, generates WAL per row</td><td>Yes</td><td>Slow on large tables</td></tr>
+          </tbody>
+        </table>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Safe pattern: drop if exists</span>
+<span class="kw">DROP TABLE IF EXISTS</span> staging.temp_load;
+
+<span class="cm">-- Truncate and restart identity (sequence)</span>
+<span class="kw">TRUNCATE TABLE</span> orders <span class="kw">RESTART IDENTITY CASCADE</span>;
+
+<span class="cm">-- CASCADE drops dependent objects (views, FKs)</span>
+<span class="kw">DROP TABLE</span> orders <span class="kw">CASCADE</span>;
+          </pre>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(1)">← Data Types</button>
+        <button class="nav-btn primary" onclick="showSection(3)">Next: DML →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 3: DML ===== -->
+    <div class="section" id="sec-3">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.4</div>
+        <div class="section-title">DML — INSERT, UPDATE, DELETE & UPSERT</div>
+        <div class="section-desc">Data Manipulation Language. UPSERT (ON CONFLICT) is used in virtually every ETL pipeline.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">➕</span> INSERT Patterns</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — INSERT Patterns</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Basic insert</span>
+<span class="kw">INSERT INTO</span> customers (name, email, country)
+<span class="kw">VALUES</span> (<span class="str">'Alice'</span>, <span class="str">'alice@email.com'</span>, <span class="str">'IE'</span>);
+
+<span class="cm">-- Multi-row insert (efficient for bulk loads)</span>
+<span class="kw">INSERT INTO</span> customers (name, email, country)
+<span class="kw">VALUES</span>
+  (<span class="str">'Bob'</span>,   <span class="str">'bob@email.com'</span>,   <span class="str">'US'</span>),
+  (<span class="str">'Carol'</span>, <span class="str">'carol@email.com'</span>, <span class="str">'UK'</span>),
+  (<span class="str">'Dave'</span>,  <span class="str">'dave@email.com'</span>,  <span class="str">'DE'</span>);
+
+<span class="cm">-- Insert from SELECT (ETL pattern: stage → prod)</span>
+<span class="kw">INSERT INTO</span> dwh.customers (name, email, country)
+<span class="kw">SELECT</span> name, email, country
+<span class="kw">FROM</span> staging.customer_raw
+<span class="kw">WHERE</span> email <span class="kw">IS NOT NULL</span>
+  <span class="kw">AND</span> <span class="fn">LENGTH</span>(email) > <span class="num">5</span>;
+
+<span class="cm">-- Capture what was inserted with RETURNING</span>
+<span class="kw">INSERT INTO</span> customers (name, email)
+<span class="kw">VALUES</span> (<span class="str">'Eve'</span>, <span class="str">'eve@email.com'</span>)
+<span class="kw">RETURNING</span> customer_id, created_at;
+<span class="cm">-- RETURNING is incredibly useful — acts like SELECT on inserted rows</span>
+          </pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-yellow">🔄</span> UPSERT — ON CONFLICT (The Most Important DML for DE)</div>
+        <p>UPSERT = INSERT or UPDATE if already exists. This is the backbone of idempotent ETL pipelines.</p>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — UPSERT Patterns</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Table setup</span>
+<span class="kw">CREATE TABLE</span> customers (
+  customer_id <span class="tp">BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</span>,
+  email       <span class="tp">TEXT</span> <span class="kw">UNIQUE NOT NULL</span>,
+  name        <span class="tp">TEXT</span>,
+  updated_at  <span class="tp">TIMESTAMPTZ</span> <span class="kw">DEFAULT NOW</span>()
+);
+
+<span class="cm">-- Pattern 1: DO NOTHING on conflict (skip duplicates)</span>
+<span class="kw">INSERT INTO</span> customers (email, name)
+<span class="kw">VALUES</span> (<span class="str">'alice@email.com'</span>, <span class="str">'Alice'</span>)
+<span class="kw">ON CONFLICT</span> (email) <span class="kw">DO NOTHING</span>;
+<span class="cm">-- If email exists → skip. If not → insert.</span>
+
+<span class="cm">-- Pattern 2: DO UPDATE (the real UPSERT)</span>
+<span class="kw">INSERT INTO</span> customers (email, name)
+<span class="kw">VALUES</span> (<span class="str">'alice@email.com'</span>, <span class="str">'Alice Updated'</span>)
+<span class="kw">ON CONFLICT</span> (email)
+<span class="kw">DO UPDATE SET</span>
+  name       = <span class="kw">EXCLUDED</span>.name,        <span class="cm">-- EXCLUDED = the row that was rejected</span>
+  updated_at = <span class="fn">NOW</span>();
+<span class="cm">-- EXCLUDED refers to the row that triggered the conflict</span>
+
+<span class="cm">-- Pattern 3: Only update if data actually changed (prevents unnecessary writes)</span>
+<span class="kw">INSERT INTO</span> customers (email, name)
+<span class="kw">VALUES</span> (<span class="str">'alice@email.com'</span>, <span class="str">'Alice'</span>)
+<span class="kw">ON CONFLICT</span> (email)
+<span class="kw">DO UPDATE SET</span>
+  name       = <span class="kw">EXCLUDED</span>.name,
+  updated_at = <span class="fn">NOW</span>()
+<span class="kw">WHERE</span> customers.name <span class="kw">IS DISTINCT FROM</span> <span class="kw">EXCLUDED</span>.name;
+<span class="cm">-- IS DISTINCT FROM handles NULLs correctly (unlike !=)</span>
+
+<span class="cm">-- Bulk UPSERT from staging table (ETL pattern)</span>
+<span class="kw">INSERT INTO</span> dwh.customers (email, name, country)
+<span class="kw">SELECT</span> email, name, country <span class="kw">FROM</span> staging.customer_raw
+<span class="kw">ON CONFLICT</span> (email)
+<span class="kw">DO UPDATE SET</span>
+  name       = <span class="kw">EXCLUDED</span>.name,
+  country    = <span class="kw">EXCLUDED</span>.country,
+  updated_at = <span class="fn">NOW</span>();
+          </pre>
+        </div>
+        <div class="callout callout-tip">
+          <span class="callout-icon">💡</span>
+          <div><strong>UPSERT is idempotent:</strong> Run it 10 times with the same data → same result. This is why it's used in every data pipeline. If a job fails and reruns, no duplicates are created.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">✏️</span> UPDATE & DELETE</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — UPDATE Patterns</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Basic update</span>
+<span class="kw">UPDATE</span> orders
+<span class="kw">SET</span>    status     = <span class="str">'cancelled'</span>,
+       updated_at = <span class="fn">NOW</span>()
+<span class="kw">WHERE</span>  order_id   = <span class="num">1042</span>;
+
+<span class="cm">-- Update with JOIN (UPDATE ... FROM)</span>
+<span class="kw">UPDATE</span> orders o
+<span class="kw">SET</span>    status = <span class="str">'vip'</span>
+<span class="kw">FROM</span>   customers c
+<span class="kw">WHERE</span>  o.customer_id = c.customer_id
+  <span class="kw">AND</span>  c.tier = <span class="str">'platinum'</span>;
+
+<span class="cm">-- Update with RETURNING (see what changed)</span>
+<span class="kw">UPDATE</span> orders
+<span class="kw">SET</span>    status = <span class="str">'cancelled'</span>
+<span class="kw">WHERE</span>  created_at < <span class="fn">NOW</span>() - <span class="kw">INTERVAL</span> <span class="str">'30 days'</span>
+  <span class="kw">AND</span>  status = <span class="str">'pending'</span>
+<span class="kw">RETURNING</span> order_id, customer_id, status;
+
+<span class="cm">-- Safe delete with RETURNING (soft delete is preferred in enterprise)</span>
+<span class="kw">DELETE FROM</span> staging.tmp_load
+<span class="kw">WHERE</span> processed_at < <span class="fn">NOW</span>() - <span class="kw">INTERVAL</span> <span class="str">'1 day'</span>
+<span class="kw">RETURNING</span> *;
+
+<span class="cm">-- Soft delete pattern (preferred — never lose data)</span>
+<span class="kw">UPDATE</span> customers
+<span class="kw">SET</span>    is_deleted = <span class="kw">TRUE</span>,
+       deleted_at  = <span class="fn">NOW</span>()
+<span class="kw">WHERE</span>  customer_id = <span class="num">42</span>;
+          </pre>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(2)">← DDL</button>
+        <button class="nav-btn primary" onclick="showSection(4)">Next: SELECT & Filtering →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 4: SELECT ===== -->
+    <div class="section" id="sec-4">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.5</div>
+        <div class="section-title">SELECT, WHERE, ORDER BY, LIMIT</div>
+        <div class="section-desc">The workhorse of data querying. Master every filtering pattern.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">🔍</span> SELECT Anatomy</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — SELECT Clause Order (must follow this order)</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="kw">SELECT</span>    columns / expressions    <span class="cm">-- what to return</span>
+<span class="kw">FROM</span>      table(s)                 <span class="cm">-- source</span>
+<span class="kw">JOIN</span>      ...                      <span class="cm">-- joins (covered in Module 2)</span>
+<span class="kw">WHERE</span>     conditions               <span class="cm">-- filter ROWS (before aggregation)</span>
+<span class="kw">GROUP BY</span>  columns                  <span class="cm">-- group for aggregation</span>
+<span class="kw">HAVING</span>    conditions               <span class="cm">-- filter GROUPS (after aggregation)</span>
+<span class="kw">ORDER BY</span>  columns [ASC|DESC]       <span class="cm">-- sort result</span>
+<span class="kw">LIMIT</span>     n                        <span class="cm">-- max rows returned</span>
+<span class="kw">OFFSET</span>    m;                       <span class="cm">-- skip first m rows (pagination)</span>
+
+<span class="cm">-- EXECUTION ORDER (different from writing order!):</span>
+<span class="cm">-- FROM → JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT</span>
+          </pre>
+        </div>
+        <div class="callout callout-warn">
+          <span class="callout-icon">⚠️</span>
+          <div><strong>Interview classic:</strong> "Can you use a column alias from SELECT in the WHERE clause?" → <strong>No</strong>, because WHERE executes before SELECT. Use a CTE or subquery to work around this. HAVING and ORDER BY can use aliases in PostgreSQL.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">🔎</span> WHERE Clause — All Filtering Patterns</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — WHERE Patterns</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Basic comparison</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> status = <span class="str">'active'</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> total_amount > <span class="num">100</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> total_amount <span class="kw">BETWEEN</span> <span class="num">50</span> <span class="kw">AND</span> <span class="num">200</span>;
+
+<span class="cm">-- IN list (efficient for small lists)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> status <span class="kw">IN</span> (<span class="str">'active'</span>, <span class="str">'pending'</span>);
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> status <span class="kw">NOT IN</span> (<span class="str">'cancelled'</span>, <span class="str">'deleted'</span>);
+
+<span class="cm">-- LIKE / ILIKE (case-insensitive)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE</span> email <span class="kw">LIKE</span> <span class="str">'%@gmail.com'</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE</span> name  <span class="kw">ILIKE</span> <span class="str">'alice%'</span>;  <span class="cm">-- case insensitive</span>
+
+<span class="cm">-- SIMILAR TO (regex-light)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE</span> phone <span class="kw">SIMILAR TO</span> <span class="str">'[0-9]{10}'</span>;
+
+<span class="cm">-- Full regex (~ = case-sensitive, ~* = case-insensitive)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE</span> email ~ <span class="str">'^[a-z]+@'</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE</span> email ~* <span class="str">'^ALICE'</span>;    <span class="cm">-- case-insensitive</span>
+
+<span class="cm">-- NULL checks (never use = NULL !)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> discount_pct <span class="kw">IS NULL</span>;
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">WHERE</span> discount_pct <span class="kw">IS NOT NULL</span>;
+
+<span class="cm">-- Date range filtering (very common in DE)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> created_at >= <span class="str">'2026-01-01'</span>
+  <span class="kw">AND</span> created_at <  <span class="str">'2026-02-01'</span>;  <span class="cm">-- Open interval (preferred over BETWEEN for dates)</span>
+
+<span class="cm">-- Boolean filtering</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE</span> is_active;           <span class="cm">-- is_active = TRUE</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> customers <span class="kw">WHERE NOT</span> is_deleted;       <span class="cm">-- is_deleted = FALSE</span>
+
+<span class="cm">-- Compound conditions</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> (status = <span class="str">'active'</span> <span class="kw">OR</span> status = <span class="str">'pending'</span>)
+  <span class="kw">AND</span>  total_amount > <span class="num">100</span>
+  <span class="kw">AND</span>  customer_id <span class="kw">IS NOT NULL</span>;
+          </pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-yellow">📋</span> ORDER BY, LIMIT, OFFSET</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Multi-column sort</span>
+<span class="kw">SELECT</span> customer_id, order_id, created_at, total_amount
+<span class="kw">FROM</span> orders
+<span class="kw">ORDER BY</span> customer_id <span class="kw">ASC</span>, created_at <span class="kw">DESC</span>;
+
+<span class="cm">-- NULLS LAST / FIRST (important for rankings)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">ORDER BY</span> discount_pct <span class="kw">DESC NULLS LAST</span>;
+
+<span class="cm">-- Top N rows</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders <span class="kw">ORDER BY</span> total_amount <span class="kw">DESC LIMIT</span> <span class="num">10</span>;
+
+<span class="cm">-- Pagination (page 3 of 20 rows per page)</span>
+<span class="kw">SELECT</span> * <span class="kw">FROM</span> orders
+<span class="kw">ORDER BY</span> order_id
+<span class="kw">LIMIT</span> <span class="num">20</span> <span class="kw">OFFSET</span> <span class="num">40</span>;  <span class="cm">-- skip 40, return rows 41-60</span>
+
+<span class="cm">-- DISTINCT removes duplicate rows</span>
+<span class="kw">SELECT DISTINCT</span> status <span class="kw">FROM</span> orders;
+
+<span class="cm">-- DISTINCT ON (PostgreSQL-specific, very powerful)</span>
+<span class="cm">-- Get the LATEST order per customer</span>
+<span class="kw">SELECT DISTINCT ON</span> (customer_id)
+  customer_id, order_id, created_at, total_amount
+<span class="kw">FROM</span> orders
+<span class="kw">ORDER BY</span> customer_id, created_at <span class="kw">DESC</span>;
+<span class="cm">-- DISTINCT ON keeps the first row per group after ORDER BY</span>
+          </pre>
+        </div>
+        <div class="callout callout-tip">
+          <span class="callout-icon">💡</span>
+          <div><strong>DISTINCT ON</strong> is a PostgreSQL superpower. It's faster than a subquery with ROW_NUMBER() for the "latest per group" pattern, and you'll use this constantly in data engineering pipelines.</div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(3)">← DML</button>
+        <button class="nav-btn primary" onclick="showSection(5)">Next: Aggregates →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 5: AGGREGATES ===== -->
+    <div class="section" id="sec-5">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.6</div>
+        <div class="section-title">Aggregate Functions & GROUP BY</div>
+        <div class="section-desc">Aggregation is the heart of analytics. Master all functions and grouping patterns.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">📊</span> Core Aggregate Functions</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — Aggregate Functions</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Sample data context: orders table</span>
+<span class="cm">-- columns: order_id, customer_id, status, total_amount, created_at</span>
+
+<span class="cm">-- Basic aggregates</span>
+<span class="kw">SELECT</span>
+  <span class="fn">COUNT</span>(*)                  <span class="kw">AS</span> total_rows,        <span class="cm">-- count all rows (incl NULLs)</span>
+  <span class="fn">COUNT</span>(discount_pct)      <span class="kw">AS</span> rows_with_discount, <span class="cm">-- NULLs excluded!</span>
+  <span class="fn">COUNT</span>(<span class="kw">DISTINCT</span> customer_id) <span class="kw">AS</span> unique_customers,
+  <span class="fn">SUM</span>(total_amount)        <span class="kw">AS</span> total_revenue,
+  <span class="fn">AVG</span>(total_amount)        <span class="kw">AS</span> avg_order_value,
+  <span class="fn">MIN</span>(total_amount)        <span class="kw">AS</span> smallest_order,
+  <span class="fn">MAX</span>(total_amount)        <span class="kw">AS</span> largest_order,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(total_amount), <span class="num">2</span>) <span class="kw">AS</span> avg_rounded
+<span class="kw">FROM</span> orders;
+
+<span class="cm">-- Statistical aggregates</span>
+<span class="kw">SELECT</span>
+  <span class="fn">STDDEV</span>(total_amount)   <span class="kw">AS</span> std_dev,
+  <span class="fn">VARIANCE</span>(total_amount) <span class="kw">AS</span> variance,
+  <span class="fn">PERCENTILE_CONT</span>(<span class="num">0.5</span>) <span class="kw">WITHIN GROUP</span> (<span class="kw">ORDER BY</span> total_amount) <span class="kw">AS</span> median,
+  <span class="fn">PERCENTILE_CONT</span>(<span class="num">0.95</span>) <span class="kw">WITHIN GROUP</span> (<span class="kw">ORDER BY</span> total_amount) <span class="kw">AS</span> p95
+<span class="kw">FROM</span> orders;
+
+<span class="cm">-- String aggregation</span>
+<span class="kw">SELECT</span>
+  customer_id,
+  <span class="fn">STRING_AGG</span>(status, <span class="str">', '</span> <span class="kw">ORDER BY</span> created_at) <span class="kw">AS</span> status_history,
+  <span class="fn">ARRAY_AGG</span>(order_id <span class="kw">ORDER BY</span> created_at)       <span class="kw">AS</span> order_ids
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> customer_id;
+          </pre>
+        </div>
+        <div class="callout callout-danger">
+          <span class="callout-icon">🚨</span>
+          <div><strong>Critical:</strong> <code>COUNT(*)</code> counts all rows including NULLs. <code>COUNT(column)</code> only counts non-NULL values. This difference causes bugs in data pipelines when columns have NULLs.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-blue">📁</span> GROUP BY & HAVING</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — GROUP BY Patterns</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- Revenue by status</span>
+<span class="kw">SELECT</span>
+  status,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> order_count,
+  <span class="fn">SUM</span>(total_amount) <span class="kw">AS</span> revenue
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> status
+<span class="kw">ORDER BY</span> revenue <span class="kw">DESC</span>;
+
+<span class="cm">-- Multi-column GROUP BY</span>
+<span class="kw">SELECT</span>
+  <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, created_at) <span class="kw">AS</span> month,
+  status,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> cnt,
+  <span class="fn">SUM</span>(total_amount) <span class="kw">AS</span> rev
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> <span class="num">1</span>, <span class="num">2</span>  <span class="cm">-- can reference SELECT position</span>
+<span class="kw">ORDER BY</span> <span class="num">1</span>, <span class="num">2</span>;
+
+<span class="cm">-- HAVING filters groups AFTER aggregation</span>
+<span class="kw">SELECT</span>
+  customer_id,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> order_count,
+  <span class="fn">SUM</span>(total_amount) <span class="kw">AS</span> lifetime_value
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> customer_id
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(*) > <span class="num">5</span>          <span class="cm">-- only customers with > 5 orders</span>
+   <span class="kw">AND</span>  <span class="fn">SUM</span>(total_amount) > <span class="num">1000</span>   <span class="cm">-- AND lifetime value > £1000</span>
+<span class="kw">ORDER BY</span> lifetime_value <span class="kw">DESC</span>;
+
+<span class="cm">-- GROUPING SETS (multiple groupings in one query)</span>
+<span class="kw">SELECT</span>
+  <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, created_at) <span class="kw">AS</span> month,
+  status,
+  <span class="fn">SUM</span>(total_amount) <span class="kw">AS</span> revenue
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY GROUPING SETS</span> (
+  (<span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, created_at), status),  <span class="cm">-- by month+status</span>
+  (<span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, created_at)),            <span class="cm">-- by month total</span>
+  ()                                             <span class="cm">-- grand total</span>
+);
+
+<span class="cm">-- ROLLUP (hierarchical subtotals)</span>
+<span class="kw">SELECT</span> country, city, <span class="fn">SUM</span>(revenue) <span class="kw">FROM</span> sales
+<span class="kw">GROUP BY ROLLUP</span>(country, city);
+<span class="cm">-- Gives: (country,city), (country), (grand total)</span>
+
+<span class="cm">-- CUBE (all combinations)</span>
+<span class="kw">SELECT</span> country, city, <span class="fn">SUM</span>(revenue) <span class="kw">FROM</span> sales
+<span class="kw">GROUP BY CUBE</span>(country, city);
+<span class="cm">-- Gives: all possible grouping combos</span>
+          </pre>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(4)">← SELECT</button>
+        <button class="nav-btn primary" onclick="showSection(6)">Next: NULL Handling →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 6: NULL HANDLING ===== -->
+    <div class="section" id="sec-6">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.7</div>
+        <div class="section-title">NULL Handling & Data Cleaning</div>
+        <div class="section-desc">NULLs are the source of 80% of subtle bugs. Master every NULL-handling function.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-red">⚠️</span> What is NULL?</div>
+        <p>NULL means <em>unknown</em> or <em>missing</em>. It's NOT zero, NOT empty string, NOT false. NULL is contagious — any arithmetic with NULL returns NULL.</p>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — NULL Gotchas</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- NULL arithmetic → always NULL</span>
+<span class="kw">SELECT</span> <span class="num">5</span> + <span class="kw">NULL</span>;        <span class="cm">-- NULL</span>
+<span class="kw">SELECT</span> <span class="kw">NULL</span> * <span class="num">100</span>;      <span class="cm">-- NULL</span>
+<span class="kw">SELECT</span> <span class="str">'hello'</span> || <span class="kw">NULL</span>; <span class="cm">-- NULL (string concat with NULL = NULL)</span>
+
+<span class="cm">-- NULL comparison → always unknown (never TRUE or FALSE)</span>
+<span class="kw">SELECT</span> <span class="kw">NULL</span> = <span class="kw">NULL</span>;    <span class="cm">-- NULL (not TRUE!)</span>
+<span class="kw">SELECT</span> <span class="kw">NULL</span> != <span class="kw">NULL</span>;   <span class="cm">-- NULL</span>
+<span class="kw">SELECT</span> <span class="kw">NULL</span> = <span class="num">1</span>;       <span class="cm">-- NULL</span>
+
+<span class="cm">-- Correct NULL check</span>
+<span class="kw">SELECT</span> <span class="kw">NULL IS NULL</span>;       <span class="cm">-- TRUE ✓</span>
+<span class="kw">SELECT</span> <span class="kw">NULL IS NOT NULL</span>;   <span class="cm">-- FALSE ✓</span>
+
+<span class="cm">-- IS DISTINCT FROM (NULL-safe comparison)</span>
+<span class="kw">SELECT</span> <span class="kw">NULL IS DISTINCT FROM NULL</span>;   <span class="cm">-- FALSE (they are equal)</span>
+<span class="kw">SELECT</span> <span class="num">1</span> <span class="kw">IS DISTINCT FROM NULL</span>;      <span class="cm">-- TRUE (they differ)</span>
+<span class="cm">-- Use in UPSERT WHERE clause for safe NULL comparison</span>
+          </pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="icon icon-green">🛠️</span> NULL Handling Functions</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">SQL — COALESCE, NULLIF, GREATEST, LEAST</span><button class="code-copy" onclick="copyCode(this)">copy</button></div>
+          <pre>
+<span class="cm">-- COALESCE: returns first non-NULL value (like NVL in Oracle)</span>
+<span class="kw">SELECT</span> <span class="fn">COALESCE</span>(discount_pct, <span class="num">0</span>)                <span class="cm">-- NULL → 0</span>
+<span class="kw">SELECT</span> <span class="fn">COALESCE</span>(nickname, first_name, <span class="str">'Guest'</span>)  <span class="cm">-- first non-NULL wins</span>
+
+<span class="cm">-- COALESCE in calculations (prevent NULL result)</span>
+<span class="kw">SELECT</span>
+  total_amount * (<span class="num">1</span> - <span class="fn">COALESCE</span>(discount_pct, <span class="num">0</span>) / <span class="num">100.0</span>) <span class="kw">AS</span> final_price
+<span class="kw">FROM</span> orders;
+
+<span class="cm">-- NULLIF: return NULL if two values are equal (divide-by-zero protection)</span>
+<span class="kw">SELECT</span> revenue / <span class="fn">NULLIF</span>(impressions, <span class="num">0</span>) <span class="kw">AS</span> cpm;
+<span class="cm">-- If impressions = 0 → NULLIF returns NULL → division = NULL (no error!)</span>
+
+<span class="kw">SELECT</span> <span class="fn">NULLIF</span>(<span class="str">''</span>, <span class="str">''</span>);      <span class="cm">-- NULL (empty string treated as NULL)</span>
+<span class="kw">SELECT</span> <span class="fn">NULLIF</span>(<span class="str">'N/A'</span>, <span class="str">'N/A'</span>); <span class="cm">-- NULL (clean up sentinel values)</span>
+
+<span class="cm">-- GREATEST / LEAST (NULL-aware)</span>
+<span class="kw">SELECT</span> <span class="fn">GREATEST</span>(<span class="num">10</span>, <span class="num">20</span>, <span class="num">5</span>);   <span class="cm">-- 20</span>
+<span class="kw">SELECT</span> <span class="fn">LEAST</span>(<span class="num">10</span>, <span class="num">20</span>, <span class="num">5</span>);      <span class="cm">-- 5</span>
+<span class="kw">SELECT</span> <span class="fn">GREATEST</span>(<span class="num">10</span>, <span class="kw">NULL</span>);    <span class="cm">-- NULL (if any arg is NULL)</span>
+
+<span class="cm">-- Data cleaning example: standardize text nulls</span>
+<span class="kw">UPDATE</span> customers
+<span class="kw">SET</span> phone = <span class="kw">NULL</span>
+<span class="kw">WHERE</span> phone <span class="kw">IN</span> (<span class="str">''</span>, <span class="str">'N/A'</span>, <span class="str">'none'</span>, <span class="str">'null'</span>, <span class="str">'NULL'</span>);
+
+<span class="cm">-- Count NULLs in a column (data quality check)</span>
+<span class="kw">SELECT</span>
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> total,
+  <span class="fn">COUNT</span>(email) <span class="kw">AS</span> non_null_emails,
+  <span class="fn">COUNT</span>(*) - <span class="fn">COUNT</span>(email) <span class="kw">AS</span> null_emails,
+  <span class="fn">ROUND</span>(<span class="num">100.0</span> * (<span class="fn">COUNT</span>(*) - <span class="fn">COUNT</span>(email)) / <span class="fn">COUNT</span>(*), <span class="num">2</span>) <span class="kw">AS</span> null_pct
+<span class="kw">FROM</span> customers;
+          </pre>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(5)">← Aggregates</button>
+        <button class="nav-btn primary" onclick="showSection(7)">Next: Practice Questions →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 7: PRACTICE ===== -->
+    <div class="section" id="sec-7">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.8</div>
+        <div class="section-title">Practice Questions</div>
+        <div class="section-desc">Work through these mentally. All answers are self-contained — no database environment needed. Think through the query, then reveal the answer.</div>
+      </div>
+
+      <div class="callout callout-info">
+        <span class="callout-icon">📋</span>
+        <div><strong>Schema context for all questions:</strong><br>
+        <code>orders(order_id, customer_id, status, total_amount, discount_pct, created_at)</code><br>
+        <code>customers(customer_id, name, email, country, tier, is_active, created_at)</code></div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q01 · BEGINNER</div>
+        <div class="q-text">Write a query to find all active orders with total_amount over $500, showing order_id, customer_id, and total_amount, sorted by total_amount descending.</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL</span></div><pre>
+<span class="kw">SELECT</span> order_id, customer_id, total_amount
+<span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> status = <span class="str">'active'</span>
+  <span class="kw">AND</span> total_amount > <span class="num">500</span>
+<span class="kw">ORDER BY</span> total_amount <span class="kw">DESC</span>;
+          </pre></div>
+        </div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q02 · BEGINNER</div>
+        <div class="q-text">Count the number of orders per status, but only show statuses with more than 10 orders. Sort by count descending.</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL</span></div><pre>
+<span class="kw">SELECT</span> status, <span class="fn">COUNT</span>(*) <span class="kw">AS</span> order_count
+<span class="kw">FROM</span> orders
+<span class="kw">GROUP BY</span> status
+<span class="kw">HAVING</span> <span class="fn">COUNT</span>(*) > <span class="num">10</span>
+<span class="kw">ORDER BY</span> order_count <span class="kw">DESC</span>;
+          </pre></div>
+        </div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q03 · BEGINNER</div>
+        <div class="q-text">Calculate the final price after discount for each order. If discount_pct is NULL, treat it as 0. Show order_id and final_price.</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL</span></div><pre>
+<span class="kw">SELECT</span>
+  order_id,
+  total_amount * (<span class="num">1</span> - <span class="fn">COALESCE</span>(discount_pct, <span class="num">0</span>) / <span class="num">100.0</span>) <span class="kw">AS</span> final_price
+<span class="kw">FROM</span> orders;
+          </pre></div>
+        </div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q04 · INTERMEDIATE</div>
+        <div class="q-text">UPSERT pattern: You have a staging table <code>staging.customer_updates(email, name, country)</code>. Write a query to upsert into <code>customers</code>. If the email exists, update name and country. If not, insert. Only update if name or country actually changed.</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL</span></div><pre>
+<span class="kw">INSERT INTO</span> customers (email, name, country)
+<span class="kw">SELECT</span> email, name, country <span class="kw">FROM</span> staging.customer_updates
+<span class="kw">ON CONFLICT</span> (email)
+<span class="kw">DO UPDATE SET</span>
+  name       = <span class="kw">EXCLUDED</span>.name,
+  country    = <span class="kw">EXCLUDED</span>.country,
+  updated_at = <span class="fn">NOW</span>()
+<span class="kw">WHERE</span>
+  customers.name    <span class="kw">IS DISTINCT FROM</span> <span class="kw">EXCLUDED</span>.name
+  <span class="kw">OR</span>
+  customers.country <span class="kw">IS DISTINCT FROM</span> <span class="kw">EXCLUDED</span>.country;
+          </pre></div>
+        </div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q05 · INTERMEDIATE</div>
+        <div class="q-text">Monthly revenue report: Show total revenue, number of orders, average order value, and percentage of orders that had a discount — for each month in 2026. Round averages to 2 decimal places.</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL</span></div><pre>
+<span class="kw">SELECT</span>
+  <span class="fn">DATE_TRUNC</span>(<span class="str">'month'</span>, created_at)        <span class="kw">AS</span> month,
+  <span class="fn">COUNT</span>(*)                               <span class="kw">AS</span> order_count,
+  <span class="fn">ROUND</span>(<span class="fn">SUM</span>(total_amount), <span class="num">2</span>)            <span class="kw">AS</span> total_revenue,
+  <span class="fn">ROUND</span>(<span class="fn">AVG</span>(total_amount), <span class="num">2</span>)            <span class="kw">AS</span> avg_order_value,
+  <span class="fn">ROUND</span>(
+    <span class="num">100.0</span> * <span class="fn">COUNT</span>(discount_pct) / <span class="fn">COUNT</span>(*), <span class="num">2</span>
+  )                                        <span class="kw">AS</span> pct_with_discount
+<span class="kw">FROM</span> orders
+<span class="kw">WHERE</span> created_at >= <span class="str">'2026-01-01'</span>
+  <span class="kw">AND</span> created_at <  <span class="str">'2027-01-01'</span>
+<span class="kw">GROUP BY</span> <span class="num">1</span>
+<span class="kw">ORDER BY</span> <span class="num">1</span>;
+          </pre></div>
+          <p style="margin-top:8px; font-size:12px;">Note: <code>COUNT(discount_pct)</code> counts only non-NULL rows, so dividing by <code>COUNT(*)</code> gives the percentage of orders that had a discount applied.</p>
+        </div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q06 · INTERMEDIATE</div>
+        <div class="q-text">Create a table called <code>pipeline_runs</code> with: run_id (auto-increment PK), pipeline_name (text, required), status (text, must be one of: 'running', 'success', 'failed'), rows_processed (bigint, default 0, non-negative), started_at (timestamptz, default now), finished_at (timestamptz, nullable), error_message (text, nullable).</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL</span></div><pre>
+<span class="kw">CREATE TABLE</span> pipeline_runs (
+  run_id          <span class="tp">BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY</span>,
+  pipeline_name   <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span>,
+  status          <span class="tp">TEXT</span>         <span class="kw">NOT NULL</span>
+                               <span class="kw">CHECK</span> (status <span class="kw">IN</span> (<span class="str">'running'</span>, <span class="str">'success'</span>, <span class="str">'failed'</span>)),
+  rows_processed  <span class="tp">BIGINT</span>       <span class="kw">NOT NULL DEFAULT</span> <span class="num">0</span>
+                               <span class="kw">CHECK</span> (rows_processed >= <span class="num">0</span>),
+  started_at      <span class="tp">TIMESTAMPTZ</span>  <span class="kw">NOT NULL DEFAULT NOW</span>(),
+  finished_at     <span class="tp">TIMESTAMPTZ</span>,
+  error_message   <span class="tp">TEXT</span>
+);
+          </pre></div>
+        </div>
+      </div>
+
+      <div class="practice-q">
+        <div class="q-num">Q07 · ADVANCED</div>
+        <div class="q-text">Get the most recent order per customer, showing customer_id, order_id, total_amount, and created_at. Use the DISTINCT ON approach. Then write an alternative approach using a subquery.</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Show Answer</button>
+        <div class="answer-block">
+          <div class="code-block"><div class="code-header"><span class="code-lang">SQL — Two Approaches</span></div><pre>
+<span class="cm">-- Approach 1: DISTINCT ON (PostgreSQL-specific, fast)</span>
+<span class="kw">SELECT DISTINCT ON</span> (customer_id)
+  customer_id, order_id, total_amount, created_at
+<span class="kw">FROM</span> orders
+<span class="kw">ORDER BY</span> customer_id, created_at <span class="kw">DESC</span>;
+
+<span class="cm">-- Approach 2: Subquery with MAX</span>
+<span class="kw">SELECT</span> o.customer_id, o.order_id, o.total_amount, o.created_at
+<span class="kw">FROM</span> orders o
+<span class="kw">JOIN</span> (
+  <span class="kw">SELECT</span> customer_id, <span class="fn">MAX</span>(created_at) <span class="kw">AS</span> latest
+  <span class="kw">FROM</span> orders
+  <span class="kw">GROUP BY</span> customer_id
+) latest <span class="kw">ON</span> o.customer_id = latest.customer_id
+       <span class="kw">AND</span> o.created_at = latest.latest;
+<span class="cm">-- Note: subquery approach has edge case if two orders share the same timestamp</span>
+          </pre></div>
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(6)">← NULL Handling</button>
+        <button class="nav-btn primary" onclick="showSection(8)">Next: Interview Questions →</button>
+      </div>
+    </div>
+
+    <!-- ===== SECTION 8: INTERVIEW ===== -->
+    <div class="section" id="sec-8">
+      <div class="section-header">
+        <div class="section-number">SECTION 1.9</div>
+        <div class="section-title">Interview Questions — Module 1</div>
+        <div class="section-desc">Questions you'll actually be asked for senior DE roles. Click each to reveal the ideal answer.</div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-easy">EASY</span>
+        <div class="q-title">What is the difference between DELETE, TRUNCATE, and DROP?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          <strong>DELETE</strong> removes rows one-by-one, generates WAL for each row (slow on large tables), can have a WHERE clause, is transactional. <br><br>
+          <strong>TRUNCATE</strong> removes all rows at once without logging individual rows (much faster), keeps the table structure, resets sequences if RESTART IDENTITY is specified, is also transactional in PostgreSQL. <br><br>
+          <strong>DROP TABLE</strong> removes the entire table definition, all data, indexes, constraints, and dependent objects. <br><br>
+          <em>Use TRUNCATE for emptying staging tables during pipeline reloads. Use DELETE when you need to remove specific rows or rollback control. Use DROP for cleanup of temporary tables.</em>
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-easy">EASY</span>
+        <div class="q-title">Why should you never use FLOAT for storing monetary values?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          FLOAT (and REAL/DOUBLE PRECISION) use binary floating-point representation, which cannot exactly represent most decimal fractions. For example, 0.1 + 0.2 = 0.30000000000000004 in floating point arithmetic. In financial calculations, these tiny rounding errors accumulate across millions of transactions and can result in incorrect totals, audit failures, and regulatory violations. <br><br>
+          <strong>Always use NUMERIC(p, s)</strong> (also called DECIMAL) for monetary values. NUMERIC stores exact decimal representation. Use <code>NUMERIC(15, 2)</code> for most currencies, or <code>NUMERIC(15, 4)</code> if you need sub-cent precision (e.g., crypto or FX rates).
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-medium">MEDIUM</span>
+        <div class="q-title">What is the difference between WHERE and HAVING? Can you use an aggregate function in a WHERE clause?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          <strong>WHERE</strong> filters individual rows BEFORE grouping and aggregation. It runs early in the execution pipeline. You cannot use aggregate functions in WHERE because aggregation hasn't happened yet. <br><br>
+          <strong>HAVING</strong> filters groups AFTER the GROUP BY and aggregation has been applied. It's designed for filtering on aggregate results. <br><br>
+          <strong>No</strong> — you cannot use <code>COUNT(*)</code>, <code>SUM()</code>, etc. in a WHERE clause. This is a syntax error. The correct approach is to use HAVING. <br><br>
+          However, you can use a subquery or CTE in WHERE to indirectly filter based on aggregated data: <code>WHERE customer_id IN (SELECT customer_id FROM orders GROUP BY 1 HAVING COUNT(*) > 5)</code>.
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-medium">MEDIUM</span>
+        <div class="q-title">Explain UPSERT (ON CONFLICT). When would you use DO NOTHING vs DO UPDATE?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          UPSERT is an INSERT that handles conflicts gracefully instead of failing with a unique constraint violation. <br><br>
+          <strong>ON CONFLICT DO NOTHING</strong>: If the row already exists (based on the conflict target), skip it silently. Use this when you only want to insert new records and don't want to touch existing ones — e.g., loading reference data where existing records are canonical. <br><br>
+          <strong>ON CONFLICT DO UPDATE</strong>: If the row exists, update specified columns. The special keyword <code>EXCLUDED</code> refers to the row that was attempted to be inserted. This makes ETL pipelines idempotent — running the same pipeline twice produces the same result. <br><br>
+          <strong>Best practice:</strong> Add a WHERE clause to DO UPDATE to skip updates when data hasn't changed: <code>WHERE target.col IS DISTINCT FROM EXCLUDED.col</code>. This prevents unnecessary writes and WAL bloat.
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-medium">MEDIUM</span>
+        <div class="q-title">What is NULL? What is the difference between NULL = NULL and NULL IS NULL? What does IS DISTINCT FROM do?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          NULL represents an unknown or missing value. It is NOT zero, NOT empty string, NOT false. <br><br>
+          <strong>NULL = NULL</strong> evaluates to NULL (unknown), not TRUE. This is a three-valued logic: TRUE, FALSE, NULL. The result is always NULL when comparing anything with NULL using =, !=, &lt;, &gt;, etc. This is why WHERE clauses like <code>WHERE col = NULL</code> return zero rows. <br><br>
+          <strong>NULL IS NULL</strong> evaluates to TRUE. IS NULL and IS NOT NULL are the correct predicates to check for nullness. <br><br>
+          <strong>IS DISTINCT FROM</strong> is a NULL-safe equality operator: <code>A IS DISTINCT FROM B</code> returns TRUE if the values are different, treating NULL as a known value. <code>NULL IS DISTINCT FROM NULL</code> → FALSE (they are equal). This is critical in UPSERT WHERE clauses to correctly detect when a column changed from a non-NULL value to NULL or vice versa.
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-medium">MEDIUM</span>
+        <div class="q-title">What is MVCC? How does it affect reads and writes in PostgreSQL?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          MVCC (Multi-Version Concurrency Control) is PostgreSQL's mechanism for handling concurrent access without traditional read locks. Instead of locking rows for reading, each transaction sees a consistent snapshot of the database at the moment the transaction began. <br><br>
+          <strong>Effect on reads:</strong> Readers never block writers, and writers never block readers. A SELECT sees the data as it existed when the transaction started, not the current "dirty" state of ongoing modifications. <br><br>
+          <strong>Effect on writes:</strong> When a row is updated or deleted, PostgreSQL doesn't overwrite it. Instead it marks the old version as expired (dead tuple) and creates a new version. Both versions exist on disk simultaneously. <br><br>
+          <strong>Consequence for operations:</strong> Dead tuples accumulate over time (table bloat). VACUUM reclaims this space. Autovacuum runs in the background to do this. Without it, tables grow unbounded and queries slow down.
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-hard">HARD</span>
+        <div class="q-title">Why does table size not decrease after deleting millions of rows? How do you actually reclaim space?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          Because of MVCC: DELETE marks rows as dead tuples but doesn't physically remove them from disk pages immediately. The space is not returned to the operating system by a regular DELETE or even a regular VACUUM. <br><br>
+          <strong>VACUUM</strong>: Marks dead tuple space as reusable by future inserts/updates within the table, but doesn't shrink the file on disk. <br><br>
+          <strong>VACUUM FULL</strong>: Rewrites the entire table to a new file, reclaims all dead tuple space, and returns it to the OS. However, it acquires an ACCESS EXCLUSIVE lock for the duration — table is completely unavailable during this time. <br><br>
+          <strong>pg_repack</strong>: A third-party extension that performs a non-blocking equivalent of VACUUM FULL — it rebuilds the table in the background using a shadow copy, then swaps it in with a brief lock at the end. This is the production-safe approach. <br><br>
+          <strong>TRUNCATE</strong>: If you want to remove all rows and reclaim space, TRUNCATE is much faster than DELETE and does return space without the locking issues of VACUUM FULL.
+        </div>
+      </div>
+
+      <div class="interview-q">
+        <span class="q-badge badge-hard">HARD</span>
+        <div class="q-title">Design a table schema for a multi-tenant SaaS analytics system. What considerations would you include for audit trails, soft deletes, and schema evolution safety?</div>
+        <button class="toggle-answer" onclick="toggleAnswer(this)">Reveal Answer</button>
+        <div class="q-answer">
+          A strong answer covers: <br><br>
+          <strong>Multi-tenancy:</strong> Add a <code>tenant_id</code> column to every table. Use row-level security (RLS) policies to enforce tenant isolation at the database level. Create a composite index on (tenant_id, &lt;business_key&gt;) for performance. <br><br>
+          <strong>Audit trail columns:</strong> <code>created_at TIMESTAMPTZ DEFAULT NOW()</code>, <code>updated_at TIMESTAMPTZ DEFAULT NOW()</code>, <code>created_by TEXT</code>, <code>updated_by TEXT</code>. Use a trigger to automatically update <code>updated_at</code> on every row change. <br><br>
+          <strong>Soft delete:</strong> <code>is_deleted BOOLEAN DEFAULT FALSE</code>, <code>deleted_at TIMESTAMPTZ</code>, <code>deleted_by TEXT</code>. Create views or use RLS to exclude deleted rows from normal queries. Never hard-delete in production analytics systems — you lose the audit trail. <br><br>
+          <strong>Schema evolution:</strong> Only add nullable columns or columns with defaults (backwards-compatible). Use <code>ALTER TABLE ... ADD COLUMN</code>. Track schema changes in a migrations table. Never remove columns immediately — deprecate first, then remove after all consumers have migrated. Use <code>GENERATED ALWAYS AS IDENTITY</code> over SERIAL for new tables.
+        </div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="nav-btn" onclick="showSection(7)">← Practice</button>
+        <button class="nav-btn primary" onclick="alert('Module 2: Joins, Subqueries & CTEs — coming next!\n\nGenerate Module 2 when ready.')">🎉 Module Complete →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  let currentSection = 0;
+  const totalSections = 9;
+  const visited = new Set([0]);
+
+  function showSection(n) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.sidebar-item').forEach(s => s.classList.remove('active'));
+
+    document.getElementById('sec-' + n).classList.add('active');
+    document.querySelectorAll('.sidebar-item')[n].classList.add('active');
+
+    currentSection = n;
+    visited.add(n);
+
+    const pct = Math.round((visited.size / totalSections) * 100);
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = pct + '% complete';
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function toggleAnswer(btn) {
+    const block = btn.nextElementSibling;
+    const isOpen = block.classList.contains('open');
+    block.classList.toggle('open');
+    btn.textContent = isOpen ? (btn.textContent.includes('Reveal') ? 'Reveal Answer' : 'Show Answer') : (btn.textContent.includes('Reveal') ? 'Hide Answer' : 'Hide Answer');
+  }
+
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(() => {
+      btn.textContent = 'copied!';
+      setTimeout(() => btn.textContent = 'copy', 2000);
+    });
+  }
+</script>
+</body>
+</html>
